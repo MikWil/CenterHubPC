@@ -125,7 +125,7 @@ Doesn't fight your cursor. Three modes:
 
 - Press **Start** and CenterHub finds a live **Black Desert** stream with drops enabled and plays it, muted, in a hidden background browser (WebView2) — no stream window to keep open
 - It plays the real Twitch site like a background browser tab, signed in with **your own** Twitch session. No private Twitch endpoints and no faked events. You sign in on Twitch's own page; the session stays in the embedded browser's own profile (`%AppData%\CenterHub\twitch-webview`, not part of settings backups) and CenterHub never reads your password or cookies
-- Picks another stream automatically if the channel goes offline, stalls, raids away or switches game; choose a specific stream or go back to **Automatic** at any time
+- Swaps to another stream every 15 minutes, and right away if the channel goes offline, stalls, raids away or switches game; choose a specific stream or go back to **Automatic** at any time
 - **Show player** opens the hidden player window if you want to see what it is doing
 - You claim finished drops yourself in the **Drops inventory** (CenterHub never clicks for you). Your Twitch account must be linked to your Black Desert (Pearl Abyss) account, and Twitch's progress bar in the inventory is the only proof that a drop counts — the watched time on the page is playback time
 - Needs the Microsoft Edge **WebView2 Runtime** (included in Windows 11); nothing is created until you press Start

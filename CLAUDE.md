@@ -138,6 +138,7 @@ The Metronome page is a click **and** a BeatBuddy-style drum machine, all synthe
 ## Twitch Drops
 
 - `TwitchDropsService` (loop: find → start → watch → find again) over `ITwitchBrowser`; `WebViewTwitchBrowser` plays the **real** Twitch site in a never-shown WinForms form with WebView2. Nothing is created until Start. Profile (the sign-in): `%AppData%\CenterHub\twitch-webview`, a subfolder so settings backups never include it.
+- Every 15 minutes (`SwapInterval`) the loop goes back to the drops list and takes the stream watched longest ago; a hand-picked one is kept while it is listed. The list is the only proof that a stream is live with drops: an ended stream may still play video. `… twitch-swap` checks real swaps.
 - Measured: a player that was never visible does not start. Show the controller (the form stays unshown), wait until it plays, then `IsVisible = false`; it keeps playing. Mute with `CoreWebView2.IsMuted`, not in Twitch's player.
 - Keep it honest: no private Twitch endpoints, faked events, cookie/token access, or automatic clicks (claiming is the user's).
 - Page selectors live in `TwitchPageParser`. If Twitch changes its site, run `dotnet run --project tools/page-render -- <out> twitch-probe` (signed out, muted, temporary profile) to see what broke; `… twitch` renders the page.

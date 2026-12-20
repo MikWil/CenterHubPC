@@ -51,6 +51,7 @@ namespace CenterHubNew.MVVM.Services.TwitchDrops
         private readonly Func<TimeSpan, CancellationToken, Task> _delay;
         private readonly object _gate = new();
         private readonly Dictionary<string, DateTimeOffset> _cooldowns = new();
+        private readonly Dictionary<string, DateTimeOffset> _lastWatched = new();
 
         private CancellationTokenSource? _cts;
         private Task? _runTask;
@@ -77,6 +78,12 @@ namespace CenterHubNew.MVVM.Services.TwitchDrops
             _browser.PlayerWindowVisibilityChanged += OnPlayerVisibilityChanged;
             _browser.ProcessFailed += OnBrowserProcessFailed;
         }
+
+        /// <summary>
+        /// How long to stay on one stream before going back to the drops list. The list only shows live streams with drops, so
+        /// this also catches what the player can't show (an ended stream playing an old video, drops turned off).
+        /// </summary>
+        internal TimeSpan SwapInterval { get; init; } = TimeSpan.FromMinutes(15);
 
         // ---------------------------------------------------------------- state
 
@@ -119,6 +126,7 @@ namespace CenterHubNew.MVVM.Services.TwitchDrops
             CurrentTitle = null;
             _signInOpened = false;
             _cooldowns.Clear();
+            _lastWatched.Clear();
             _signals = Signal.None;
             _context = SynchronizationContext.Current;
             _running = true;
@@ -361,7 +369,10 @@ namespace CenterHubNew.MVVM.Services.TwitchDrops
                 var p = channels.FirstOrDefault(c => c.Login == _preferred && Available(c));
                 if (p is not null) return p;
             }
-            return channels.FirstOrDefault(Available);
+            // Never watched first, then the one watched longest ago (a stable sort keeps Twitch's order).
+            return channels.Where(Available)
+                .OrderBy(c => _lastWatched.TryGetValue(c.Login, out var at) ? at : DateTimeOffset.MinValue)
+                .FirstOrDefault();
         }
 
         private async Task<DirectorySnapshot> ReadDirectoryWhenLoadedAsync(CancellationToken ct)
@@ -405,7 +416,9 @@ namespace CenterHubNew.MVVM.Services.TwitchDrops
 
             var lastPos = first.Position;
             var lastPoll = _clock();
+            var startedAt = lastPoll;
             var lastProgress = lastPoll;
+            _lastWatched[login] = startedAt;
             int wrongGame = 0;
 
             // Twitch has to see the player once; after a moment it keeps playing with the controller hidden.
@@ -450,6 +463,12 @@ namespace CenterHubNew.MVVM.Services.TwitchDrops
                 {
                     _logger?.LogInformation("{Channel} stopped progressing", login);
                     _cooldowns[login] = now + Cooldown;
+                    return;
+                }
+
+                if (now - startedAt >= SwapInterval)
+                {
+                    _logger?.LogInformation("Time to check the drops list and swap from {Channel}", login);
                     return;
                 }
             }

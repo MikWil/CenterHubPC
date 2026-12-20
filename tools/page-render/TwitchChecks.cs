@@ -17,6 +17,7 @@ using Color = Avalonia.Media.Color;
 ///                 Black Desert drops stream, plays it muted, hides it, and exits 0 only if the video position
 ///                 advanced by at least 50 s over a minute. Never shows a window; always cleans up its temp
 ///                 profile and the msedgewebview2 processes that use it. Needs internet and the WebView2 runtime.
+///   twitch-swap   the real service and browser with a 30 s swap instead of 15 min: three streams in a row.
 /// </summary>
 internal static class TwitchChecks
 {
@@ -109,22 +110,22 @@ internal static class TwitchChecks
 
     // ───────────────────────── real probe ─────────────────────────
 
-    public static int Probe()
+    public static int Probe(bool swap = false)
     {
         int result = 1;
-        var thread = new Thread(() => result = ProbeOnStaThread());
+        var thread = new Thread(() => result = ProbeOnStaThread(swap));
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         thread.Join();
         return result;
     }
 
-    private static int ProbeOnStaThread()
+    private static int ProbeOnStaThread(bool swap)
     {
         int result = 1;
         SynchronizationContext.SetSynchronizationContext(new System.Windows.Forms.WindowsFormsSynchronizationContext());
         _ = Task.Run(() => { }); // warm the pool; the probe itself stays on the message-loop thread
-        var run = ProbeAsync();
+        var run = swap ? SwapAsync() : ProbeAsync();
         run.ContinueWith(t =>
         {
             result = t.IsCompletedSuccessfully ? t.Result : 1;
@@ -206,6 +207,72 @@ internal static class TwitchChecks
         finally
         {
             try { browser?.Dispose(); } catch { }
+            await CleanUpAsync(temp);
+        }
+    }
+
+    // ───────────────────────── real swap probe ─────────────────────────
+
+    /// <summary>The real browser, except that it claims to be signed in, so the service's loop runs in a signed-out test profile.</summary>
+    private sealed class PretendSignedIn : ITwitchBrowser
+    {
+        private readonly ITwitchBrowser _inner;
+        public PretendSignedIn(ITwitchBrowser inner) => _inner = inner;
+        public bool IsPlayerWindowVisible => _inner.IsPlayerWindowVisible;
+        public event EventHandler? BrowserWindowClosed { add => _inner.BrowserWindowClosed += value; remove => _inner.BrowserWindowClosed -= value; }
+        public event EventHandler? PlayerWindowVisibilityChanged { add => _inner.PlayerWindowVisibilityChanged += value; remove => _inner.PlayerWindowVisibilityChanged -= value; }
+        public event EventHandler? ProcessFailed { add => _inner.ProcessFailed += value; remove => _inner.ProcessFailed -= value; }
+        public Task OpenDirectoryAsync(CancellationToken ct) => _inner.OpenDirectoryAsync(ct);
+        public async Task<DirectorySnapshot> ReadDirectoryAsync()
+        {
+            var d = await _inner.ReadDirectoryAsync();
+            return d.Loaded ? d with { SignedIn = true } : d;
+        }
+        public Task OpenChannelAsync(string login, CancellationToken ct) => _inner.OpenChannelAsync(login, ct);
+        public Task<PlayerSnapshot> ReadPlayerAsync() => _inner.ReadPlayerAsync();
+        public void SetBackground(bool background) => _inner.SetBackground(background);
+        public Task StopAsync() => _inner.StopAsync();
+        public void ShowPlayerWindow() { }
+        public void HidePlayerWindow() { }
+        public Task OpenBrowserWindowAsync(string url) => Task.CompletedTask;
+        public void Dispose() => _inner.Dispose();
+    }
+
+    /// <summary>The real service and browser with a 30 s swap: passes when three different live streams were each watched.</summary>
+    private static async Task<int> SwapAsync()
+    {
+        string temp = Path.Combine(Path.GetTempPath(), "CenterHubTwitchProbe-" + Guid.NewGuid().ToString("N"));
+        var browser = new PretendSignedIn(new WebViewTwitchBrowser(temp));
+        var service = new TwitchDropsService(browser, null, () => DateTimeOffset.UtcNow, (s, ct) => Task.Delay(s, ct))
+        {
+            SwapInterval = TimeSpan.FromSeconds(30),
+        };
+        var watched = new List<string>();
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sw = Stopwatch.StartNew();
+        string last = "";
+        service.Changed += (_, _) =>
+        {
+            string line = $"{service.State} {service.CurrentChannel} watched {service.WatchedTime.TotalSeconds:F0} s";
+            if (line != last) Console.WriteLine($"{sw.Elapsed.TotalSeconds,5:F1}s  {line}");
+            last = line;
+            if (service.State != TwitchDropsState.Watching || service.CurrentChannel is null) return;
+            if (watched.Count == 0 || watched[^1] != service.CurrentChannel) watched.Add(service.CurrentChannel);
+            if (watched.Count >= 3 && service.WatchedTime >= TimeSpan.FromSeconds(70)) done.TrySetResult();
+        };
+        try
+        {
+            service.Start();
+            bool ok = await Task.WhenAny(done.Task, Task.Delay(TimeSpan.FromMinutes(4))) == done.Task;
+            await service.StopAsync();
+            ok &= watched.Distinct().Count() >= 3 && service.State == TwitchDropsState.Stopped;
+            Console.WriteLine($"{(ok ? "OK" : "FAIL")} watched: {string.Join(" -> ", watched)}");
+            return ok ? 0 : 1;
+        }
+        finally
+        {
+            service.Dispose();
+            browser.Dispose();
             await CleanUpAsync(temp);
         }
     }

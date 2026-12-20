@@ -24,6 +24,7 @@ using Color = Avalonia.Media.Color;
 //   dotnet run --project tools/page-render -- <outDir> audio       real device, volume 0: beat timing (exit 0 = pass)
 //   dotnet run --project tools/page-render -- <outDir> audio-diag  compare output configurations on the default device
 //   dotnet run --project tools/page-render -- <outDir> twitch      render the Twitch Drops page (stopped / sign-in / watching) at 480/900/1300 px
+//   dotnet run --project tools/page-render -- <outDir> twitch-swap  REAL WebView2 run: the service swaps between three live streams (30 s each)
 //   dotnet run --project tools/page-render -- <outDir> twitch-probe REAL WebView2 run (needs internet): finds a live Black Desert drops stream,
 //                                                                  plays it muted in the background for a minute; exit 0 = position advanced >= 50 s.
 //                                                                  Temp profile (signed out), no window ever shown, cleans up after itself.
@@ -79,6 +80,8 @@ internal static class Program
             return Task.Run(DefaultGuardCheck).GetAwaiter().GetResult();
         if (mode == "twitch-probe")
             return TwitchChecks.Probe();   // own STA thread + WinForms message loop; never an Avalonia sync context
+        if (mode == "twitch-swap")
+            return TwitchChecks.Probe(swap: true);
 
         AppBuilder.Configure<RenderApp>()
             .UseSkia()

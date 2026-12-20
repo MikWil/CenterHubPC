@@ -525,6 +525,43 @@ public class TwitchDropsServiceTests
     }
 
     [Fact]
+    public void Swaps_every_15_minutes_through_every_stream_before_repeating()
+    {
+        using var h = new DropsHarness();
+        h.ReachWatching();
+        h.Advance(14 * 60);
+        Assert.Equal(new[] { "alpha" }, h.Browser.ChannelsOpened);
+        h.AdvanceUntil(() => h.Browser.ChannelsOpened.Count == 4, 50 * 60);
+        Assert.Equal(new[] { "alpha", "bravo", "charlie", "alpha" }, h.Browser.ChannelsOpened);
+        Assert.Equal(4, h.Browser.DirectoryOpens);
+    }
+
+    [Fact]
+    public void A_hand_picked_stream_is_kept_at_the_swap_until_it_leaves_the_list()
+    {
+        using var h = new DropsHarness();
+        h.Service.PreferChannel("bravo");
+        h.ReachWatching("bravo");
+        h.AdvanceUntil(() => h.Browser.ChannelsOpened.Count == 2, 16 * 60);
+        Assert.Equal(new[] { "bravo", "bravo" }, h.Browser.ChannelsOpened);
+
+        // It ended, but the page still plays something: only the list knows.
+        h.Browser.Live.RemoveAll(c => c.Login == "bravo");
+        h.AdvanceUntil(() => h.Service.CurrentChannel == "alpha" && h.Service.State == TwitchDropsState.Watching, 16 * 60);
+    }
+
+    [Fact]
+    public void The_only_live_stream_is_opened_again_at_the_swap()
+    {
+        using var h = new DropsHarness();
+        h.Browser.Live = new() { new TwitchChannel("alpha", null) };
+        h.ReachWatching();
+        h.AdvanceUntil(() => h.Browser.ChannelsOpened.Count == 2, 16 * 60);
+        h.AdvanceUntil(() => h.Service.State == TwitchDropsState.Watching, 10);
+        Assert.Equal("alpha", h.Service.CurrentChannel);
+    }
+
+    [Fact]
     public void Preferred_channel_is_chosen_and_switched_to_while_running()
     {
         using var h = new DropsHarness();

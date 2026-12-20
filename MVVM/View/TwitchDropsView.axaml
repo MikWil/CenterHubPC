@@ -140,7 +140,7 @@
 
                     <TextBlock TextWrapping="Wrap" FontSize="12"
                                Foreground="{DynamicResource TextSecondaryBrush}"
-                               Text="CenterHub picks one automatically. Choose a stream to watch that one while it is live."
+                               Text="CenterHub picks one automatically and swaps every 15 minutes. Choose a stream to stay on that one while it is live with drops."
                                Margin="0,0,0,12"/>
 
                     <Button Classes="secondary" Padding="16,8" FontSize="12" Margin="0,0,0,12"
