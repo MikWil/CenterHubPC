@@ -101,7 +101,7 @@ public class UiSettingsTests : IDisposable
 
         // tools/regression.ps1 and tools/smoke-quiet.ps1 find sidebar items by these names.
         foreach (var title in new[] { "Monitoring", "Standing", "Notes", "Layouts", "Sound", "Soundboard", "Utilities",
-                                      "Auto Clicker", "Clipboard", "Randomizer", "Jam Station", "Network", "Hotkeys" })
+                                      "Auto Clicker", "Clipboard", "Randomizer", "Jam Station", "Network", "Hotkeys", "Twitch Drops" })
             Assert.Contains(PageRegistry.All, p => p.Title == title);
 
         Assert.NotNull(PageRegistry.Find("HOME"));

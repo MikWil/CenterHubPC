@@ -11,7 +11,7 @@
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <EnableComHosting>true</EnableComHosting>
     <EnableGeneratedComInterfaceComImportInterop>true</EnableGeneratedComInterfaceComImportInterop>
-    <Version>7.2.0</Version>
+    <Version>7.3.0</Version>
     <!-- AVLN3001: windows are created through DI (constructor injection), never by the XAML runtime loader. -->
     <NoWarn>$(NoWarn);AVLN3001</NoWarn>
     <Authors>CenterHub</Authors>
@@ -33,6 +33,8 @@
     <EmbeddedResource Remove="tools\**" />
     <AvaloniaXaml Remove="tools\**" />
     <InternalsVisibleTo Include="CenterHubNew.Tests" />
+    <!-- tools\page-render builds the Twitch Drops page against a scripted service (internal clock/delay ctor) -->
+    <InternalsVisibleTo Include="PageRender" />
   </ItemGroup>
 
   <ItemGroup>
@@ -62,6 +64,8 @@
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.8" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.8" />
     <PackageReference Include="Microsoft.Toolkit.Uwp.Notifications" Version="7.1.3" />
+    <!-- Twitch Drops page: a background WebView2 (Core only; Directory.Build.targets drops the WinForms/Wpf wrappers). -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <PackageReference Include="NAudio" Version="2.3.0" />
     <!-- Pin past GHSA-xrw6-gwf8-vvr9 (Avalonia 11.2 pulls 0.20.0 transitively; only used on Linux). -->
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />

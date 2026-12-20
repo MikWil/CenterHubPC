@@ -98,7 +98,7 @@ $pages = [ordered]@{
     'Monitoring' = 'Monitoring'; 'Standing' = 'Standing Timer'; 'Notes' = 'Notes'; 'Layouts' = 'Window Layouts'
     'Sound' = 'Sound'; 'Soundboard' = 'Soundboard'; 'Utilities' = 'Utilities'; 'Auto Clicker' = 'Auto Clicker'
     'Clipboard' = 'Clipboard History'; 'Randomizer' = 'Randomizer'; 'Jam Station' = 'Jam Station'
-    'Network' = 'Network'; 'Hotkeys' = 'Global Hotkeys'
+    'Network' = 'Network'; 'Hotkeys' = 'Global Hotkeys'; 'Twitch Drops' = 'Twitch Drops'
 }
 
 # Protect the user's notes.

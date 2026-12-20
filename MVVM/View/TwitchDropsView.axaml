@@ -1,0 +1,222 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:viewmodel="clr-namespace:CenterHubNew.MVVM.ViewModel"
+             xmlns:controls="clr-namespace:CenterHubNew.MVVM.Controls"
+             x:Class="CenterHubNew.MVVM.View.TwitchDropsView"
+             x:DataType="viewmodel:TwitchDropsViewModel"
+             mc:Ignorable="d"
+             controls:Responsive.NarrowBelow="620"
+             Background="Transparent">
+
+    <UserControl.Styles>
+        <Style Selector="Border.chan">
+            <Setter Property="Background" Value="{DynamicResource CardInnerBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}"/>
+        </Style>
+        <Style Selector="Border.chan.selected">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+        </Style>
+    </UserControl.Styles>
+
+    <controls:PageHost Title="Twitch Drops"
+                       Subtitle="Plays a Black Desert stream with drops in the background"
+                       Mode="Reading">
+
+        <controls:PageHost.HeaderBadge>
+            <!-- Live status pill -->
+            <Border VerticalAlignment="Center"
+                    CornerRadius="6" Padding="10,5"
+                    Background="{DynamicResource SuccessBrush}"
+                    IsVisible="{Binding IsWatching}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Border Width="6" Height="6" CornerRadius="3"
+                            Background="White" VerticalAlignment="Center"/>
+                    <TextBlock Text="LIVE" FontSize="10" FontWeight="Bold" LetterSpacing="1"
+                               Foreground="White" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+        </controls:PageHost.HeaderBadge>
+
+        <StackPanel Spacing="0">
+
+            <!-- ===== STATUS ===== -->
+            <Border Classes="card" Margin="0,0,0,12">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14" Spacing="8">
+                        <Border Width="3" Height="14" CornerRadius="2"
+                                Background="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="STATUS" FontSize="10" FontWeight="Bold" LetterSpacing="1"
+                                   Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding StatusTitle}"
+                               FontSize="20" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <TextBlock Text="{Binding StatusText}"
+                               FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,2,0,16"/>
+
+                    <controls:AdaptiveColumnsPanel MinColumnWidth="200" MaxColumns="2"
+                                                   ColumnSpacing="8" RowSpacing="8" Margin="0,0,0,16">
+                        <Border Classes="card-inner">
+                            <StackPanel>
+                                <TextBlock Text="CHANNEL" FontSize="9" FontWeight="Bold" LetterSpacing="1"
+                                           Foreground="{DynamicResource TextMutedBrush}"/>
+                                <TextBlock Text="{Binding ChannelDisplay}"
+                                           FontSize="18" FontWeight="Bold" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           Margin="0,4,0,0"/>
+                                <TextBlock Text="{Binding TitleDisplay}" IsVisible="{Binding HasTitle}"
+                                           FontSize="11" TextWrapping="Wrap" MaxLines="2"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="card-inner">
+                            <StackPanel>
+                                <TextBlock Text="WATCHED THIS SESSION" FontSize="9" FontWeight="Bold" LetterSpacing="1"
+                                           Foreground="{DynamicResource SuccessBrush}"/>
+                                <TextBlock Text="{Binding WatchedDisplay}"
+                                           FontSize="22" FontWeight="Bold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </controls:AdaptiveColumnsPanel>
+
+                    <WrapPanel Orientation="Horizontal">
+                        <Button Content="Start" Classes="primary" Padding="32,11"
+                                FontSize="14" Margin="0,0,10,8"
+                                IsVisible="{Binding !IsRunning}"
+                                Command="{Binding StartStopCommand}"/>
+                        <Button Content="Stop" Classes="danger" Padding="32,11"
+                                FontSize="14" Margin="0,0,10,8"
+                                IsVisible="{Binding IsRunning}"
+                                Command="{Binding StartStopCommand}"/>
+                        <Button Content="{Binding PlayerButtonText}" Classes="secondary" Padding="24,11"
+                                FontSize="13" Margin="0,0,0,8"
+                                Command="{Binding TogglePlayerCommand}"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== SIGN IN (only when needed) ===== -->
+            <Border Classes="card" Margin="0,0,0,12" IsVisible="{Binding NeedsSignIn}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14" Spacing="8">
+                        <Border Width="3" Height="14" CornerRadius="2"
+                                Background="{DynamicResource WarningBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="SIGN IN TO TWITCH" FontSize="10" FontWeight="Bold" LetterSpacing="1"
+                                   Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="Drops only count when you are signed in. Sign in on Twitch's own page in the window that opens - CenterHub never sees your password. Then close that window, or press &quot;I'm signed in&quot;."
+                               Margin="0,0,0,14"/>
+                    <WrapPanel Orientation="Horizontal">
+                        <Button Content="Sign in" Classes="primary" Padding="28,10"
+                                FontSize="13" Margin="0,0,10,8"
+                                Command="{Binding SignInCommand}"/>
+                        <Button Content="I'm signed in" Classes="secondary" Padding="24,10"
+                                FontSize="13" Margin="0,0,0,8"
+                                Command="{Binding RetryCommand}"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== CHANNELS ===== -->
+            <Border Classes="card" Margin="0,0,0,12">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14" Spacing="8">
+                        <Border Width="3" Height="14" CornerRadius="2"
+                                Background="{DynamicResource InfoBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="LIVE STREAMS WITH DROPS" FontSize="10" FontWeight="Bold" LetterSpacing="1"
+                                   Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="CenterHub picks one automatically. Choose a stream to watch that one while it is live."
+                               Margin="0,0,0,12"/>
+
+                    <Button Classes="secondary" Padding="16,8" FontSize="12" Margin="0,0,0,12"
+                            HorizontalAlignment="Left"
+                            Content="Automatic"
+                            IsEnabled="{Binding !IsAutomatic}"
+                            Command="{Binding UseAutomaticCommand}"/>
+
+                    <TextBlock IsVisible="{Binding !HasChannels}"
+                               Text="No streams listed yet. Press Start to look for one."
+                               FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+
+                    <ItemsControl ItemsSource="{Binding Channels}" IsVisible="{Binding HasChannels}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <controls:AdaptiveColumnsPanel MinColumnWidth="260" MaxColumns="2"
+                                                               ColumnSpacing="8" RowSpacing="8"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="viewmodel:TwitchChannelItem">
+                                <Button Background="Transparent" BorderThickness="0" Padding="0"
+                                        Cursor="Hand"
+                                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                        Command="{Binding $parent[ItemsControl].((viewmodel:TwitchDropsViewModel)DataContext).SelectChannelCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Border Classes="chan" Classes.selected="{Binding IsPreferred}"
+                                            CornerRadius="10" Padding="14,12" BorderThickness="1">
+                                        <StackPanel>
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Text="{Binding Login}"
+                                                           FontSize="13" FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBlock Grid.Column="1" Text="WATCHING" IsVisible="{Binding IsCurrent}"
+                                                           FontSize="9" FontWeight="Bold" LetterSpacing="1"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource SuccessBrush}"/>
+                                            </Grid>
+                                            <TextBlock Text="{Binding Title}" IsVisible="{Binding HasTitle}"
+                                                       FontSize="11" TextWrapping="Wrap" MaxLines="2"
+                                                       Foreground="{DynamicResource TextMutedBrush}"
+                                                       Margin="0,3,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== REWARDS ===== -->
+            <Border Classes="card">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14" Spacing="8">
+                        <Border Width="3" Height="14" CornerRadius="2"
+                                Background="{DynamicResource SuccessBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="REWARDS" FontSize="10" FontWeight="Bold" LetterSpacing="1"
+                                   Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock TextWrapping="Wrap" FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Text="Claim finished drops yourself in the drops inventory - CenterHub never clicks for you. Your Twitch account must be linked to your Black Desert (Pearl Abyss) account. Twitch's progress bar in the inventory is the only proof that a drop counts; the time shown here is just playback time."
+                               Margin="0,0,0,14"/>
+                    <WrapPanel Orientation="Horizontal">
+                        <Button Content="Drops inventory" Classes="secondary" Padding="22,10"
+                                FontSize="13" Margin="0,0,10,8"
+                                Command="{Binding OpenInventoryCommand}"/>
+                        <Button Content="Campaigns" Classes="secondary" Padding="22,10"
+                                FontSize="13" Margin="0,0,0,8"
+                                Command="{Binding OpenCampaignsCommand}"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </controls:PageHost>
+</UserControl>

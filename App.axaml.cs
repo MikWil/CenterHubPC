@@ -9,6 +9,7 @@ using System;
 using System.Threading;
 using CenterHubNew.MVVM.Models;
 using CenterHubNew.MVVM.Services;
+using CenterHubNew.MVVM.Services.TwitchDrops;
 using CenterHubNew.MVVM.View;
 using CenterHubNew.MVVM.ViewModel;
 
@@ -294,6 +295,10 @@ namespace CenterHubNew
                     services.AddSingleton<VoicemeeterModeService>();
                     services.AddSingleton<PerAppAudioService>();
                     services.AddSingleton<AudioRoutingService>();
+                    // Twitch Drops: the WebView2 environment and windows are created lazily on first Start (never at app start).
+                    // DI disposes these on the UI thread in _host.Dispose() (lifetime.Exit); nothing blocks on StopAsync.
+                    services.AddSingleton<ITwitchBrowser>(sp => new WebViewTwitchBrowser(null, sp.GetService<ILogger<WebViewTwitchBrowser>>()));
+                    services.AddSingleton<TwitchDropsService>();
 
                     services.AddTransient<MainViewModel>();
                     services.AddTransient<HomeViewModel>();
@@ -303,6 +308,7 @@ namespace CenterHubNew
                     services.AddSingleton<SoundViewModel>();
                     services.AddTransient<SoundControlsViewModel>();
                     services.AddSingleton<StandingViewModel>();
+                    services.AddSingleton<TwitchDropsViewModel>();
                     services.AddTransient<MoveFilesViewModel>();
                     services.AddTransient<ComputerViewModel>();
                     services.AddTransient<NameInputViewModel>();

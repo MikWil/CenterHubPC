@@ -23,6 +23,10 @@ using Color = Avalonia.Media.Color;
 //   dotnet run --project tools/page-render -- <outDir>             render the page to PNGs
 //   dotnet run --project tools/page-render -- <outDir> audio       real device, volume 0: beat timing (exit 0 = pass)
 //   dotnet run --project tools/page-render -- <outDir> audio-diag  compare output configurations on the default device
+//   dotnet run --project tools/page-render -- <outDir> twitch      render the Twitch Drops page (stopped / sign-in / watching) at 480/900/1300 px
+//   dotnet run --project tools/page-render -- <outDir> twitch-probe REAL WebView2 run (needs internet): finds a live Black Desert drops stream,
+//                                                                  plays it muted in the background for a minute; exit 0 = position advanced >= 50 s.
+//                                                                  Temp profile (signed out), no window ever shown, cleans up after itself.
 //
 // NOT silent — restarts Voicemeeter Banana several times (audio drops for a few seconds each):
 //   dotnet run --project tools/page-render -- <outDir> voicemeeter  exercise start / restart / recovery on the real Banana,
@@ -73,6 +77,8 @@ internal static class Program
             return Task.Run(PerAppProbe).GetAwaiter().GetResult();
         if (mode == "default-guard")
             return Task.Run(DefaultGuardCheck).GetAwaiter().GetResult();
+        if (mode == "twitch-probe")
+            return TwitchChecks.Probe();   // own STA thread + WinForms message loop; never an Avalonia sync context
 
         AppBuilder.Configure<RenderApp>()
             .UseSkia()
@@ -85,6 +91,7 @@ internal static class Program
             case "audio-diag": DeviceRateDiag(); return 0;
             case "widths": RenderWidths(outDir); return 0;
             case "palette": RenderPalette(outDir); return 0;
+            case "twitch": return TwitchChecks.Render(outDir);
             case "looper-probe": return LooperProbe(outDir);
             case "looper-free": return LooperFreeProbe(outDir);
             default: RenderMetronome(outDir); return 0;
